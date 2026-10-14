@@ -31,6 +31,7 @@ REPRESENTATIVE_ICLOUDPD_CONFIG: dict[str, object] = {
     "force_size": True,
     "align_raw": "original",
     "keep_unicode_in_filenames": True,
+    "ignore_index_state": True,
     "set_exif_datetime": True,
     "live_photo_mov_filename_policy": "suffix",
     "file_match_policy": "name-size-dedup-with-suffix",

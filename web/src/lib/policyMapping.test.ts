@@ -55,6 +55,18 @@ describe("fromPolicyView", () => {
     expect(f.size).toEqual(["medium"]);
   });
 
+  it("preserves ignore index state", () => {
+    const form = fromPolicyView({
+      ...baseView,
+      icloudpd: { ignore_index_state: true },
+    });
+
+    expect(form.ignore_index_state).toBe(true);
+    expect(toBackendPolicy(form).icloudpd).toMatchObject({
+      ignore_index_state: true,
+    });
+  });
+
   it("maps Immich video stack and favourite options", () => {
     const f = fromPolicyView({
       ...baseView,

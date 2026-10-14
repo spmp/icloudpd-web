@@ -19,6 +19,7 @@ export interface Policy {
   force_size: boolean;
   align_raw: "original" | "alternative" | "as-is";
   keep_unicode_in_filenames: boolean;
+  ignore_index_state: boolean;
   set_exif_datetime: boolean;
   live_photo_mov_filename_policy: "original" | "suffix";
   file_match_policy: "name-size-dedup-with-suffix" | "name-id7";
