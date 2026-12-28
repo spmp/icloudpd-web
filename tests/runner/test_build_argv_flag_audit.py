@@ -31,7 +31,21 @@ REPRESENTATIVE_ICLOUDPD_CONFIG: dict[str, object] = {
     "force_size": True,
     "align_raw": "original",
     "keep_unicode_in_filenames": True,
-    "ignore_index_state": True,
+    "ignore_indexing_state": True,
+    # spmp fork options and the Immich plugin's
+    "favorite_to_rating": 5,
+    "process_existing_favorites": True,
+    "until_skip_created_before": True,
+    "plugin": "immich",
+    "immich_server_url": "https://immich.example",
+    "immich_api_key": "key",
+    "immich_library_id": "library",
+    "immich_album": "{:%Y}",
+    "immich_process_existing": True,
+    "immich_batch_process": "all",
+    "immich_batch_log_file": "/tmp/batch.log",
+    "immich_scan_timeout": 60,
+    "immich_poll_interval": 2,
     "set_exif_datetime": True,
     "live_photo_mov_filename_policy": "suffix",
     "file_match_policy": "name-size-dedup-with-suffix",
@@ -63,21 +77,48 @@ def real_icloudpd_flags() -> set[str]:
     if not bin_path:
         pytest.skip("icloudpd not on PATH; cannot audit flags")
     result = subprocess.run([bin_path, "--help"], capture_output=True, text=True, timeout=30)
-    return set(_FLAG_RE.findall(result.stdout))
+    flags = set(_FLAG_RE.findall(result.stdout))
+    # The spmp fork's plugins (e.g. immich) list their own options with --plugin-help
+    listed = subprocess.run(
+        [bin_path, "--plugins-list"], capture_output=True, text=True, timeout=30
+    )
+    for name in re.findall(r"^  ([a-z0-9_-]+): ", listed.stdout, re.M):
+        plugin_help = subprocess.run(
+            [bin_path, "--plugin-help", name], capture_output=True, text=True, timeout=30
+        )
+        flags |= set(_FLAG_RE.findall(plugin_help.stdout))
+    return flags
+
+
+_ICLOUD_DELETION_KEYS = ("auto_delete", "delete_after_download", "keep_icloud_recent_days")
+
+
+def _representative_argvs() -> list[list[str]]:
+    """Every representative key reaches build_argv; ignore_indexing_state and the iCloud
+    deletion options can't share one policy, so they go in two."""
+    without_deletion = {
+        k: v for k, v in REPRESENTATIVE_ICLOUDPD_CONFIG.items() if k not in _ICLOUD_DELETION_KEYS
+    }
+    without_ignore = {
+        k: v for k, v in REPRESENTATIVE_ICLOUDPD_CONFIG.items() if k != "ignore_indexing_state"
+    }
+    return [
+        build_argv(
+            Policy(
+                name="p",
+                username="u@icloud.com",
+                directory="/tmp/p",
+                cron="0 * * * *",
+                enabled=True,
+                icloudpd=config,
+            )
+        )
+        for config in (without_deletion, without_ignore)
+    ]
 
 
 def test_build_argv_emits_only_real_flags(real_icloudpd_flags: set[str]) -> None:
-    policy = Policy(
-        name="p",
-        username="u@icloud.com",
-        directory="/tmp/p",
-        cron="0 * * * *",
-        enabled=True,
-        icloudpd=REPRESENTATIVE_ICLOUDPD_CONFIG,
-    )
-    argv = build_argv(policy)
-
-    emitted = {a for a in argv if a.startswith("--")}
+    emitted = {a for argv in _representative_argvs() for a in argv if a.startswith("--")}
     invalid = emitted - real_icloudpd_flags
     assert not invalid, (
         f"build_argv emits flags that real icloudpd does not recognize: "
@@ -95,7 +136,7 @@ def test_filters_do_not_leak_into_build_argv() -> None:
     config = {
         k: v
         for k, v in REPRESENTATIVE_ICLOUDPD_CONFIG.items()
-        if k not in ("delete_after_download", "keep_icloud_recent_days")
+        if k not in ("delete_after_download", "keep_icloud_recent_days", "ignore_indexing_state")
     }
     policy = Policy(
         name="p",
@@ -150,7 +191,9 @@ def test_representative_config_is_comprehensive() -> None:
     ic_fields = keys - non_ic - extras
     expected = set(REPRESENTATIVE_ICLOUDPD_CONFIG.keys())
     missing = ic_fields - expected
-    extra = expected - ic_fields
+    # fields mapped by hand in toBackendPolicy (e.g. size_video) are listed as non-icloudpd
+    # there, yet still reach icloudpd; the audit may cover them
+    extra = expected - ic_fields - non_ic
     assert not missing, (
         f"defaultFormPolicy has icloudpd-bound fields not in REPRESENTATIVE_ICLOUDPD_CONFIG: "
         f"{sorted(missing)}. Add them (with a representative value) to keep the audit tight."

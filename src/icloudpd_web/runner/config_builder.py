@@ -52,7 +52,7 @@ ALLOWED_ICLOUDPD_KEYS: frozenset[str] = frozenset(
         "list_libraries",
         "force_size",
         "keep_unicode_in_filenames",
-        "ignore_index_state",
+        "ignore_indexing_state",
         "file_match_policy",
         "live_photo_mov_filename_policy",
         "align_raw",

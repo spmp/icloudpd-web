@@ -55,15 +55,15 @@ describe("fromPolicyView", () => {
     expect(f.size).toEqual(["medium"]);
   });
 
-  it("preserves ignore index state", () => {
+  it("preserves ignore indexing state", () => {
     const form = fromPolicyView({
       ...baseView,
-      icloudpd: { ignore_index_state: true },
+      icloudpd: { ignore_indexing_state: true },
     });
 
-    expect(form.ignore_index_state).toBe(true);
+    expect(form.ignore_indexing_state).toBe(true);
     expect(toBackendPolicy(form).icloudpd).toMatchObject({
-      ignore_index_state: true,
+      ignore_indexing_state: true,
     });
   });
 

@@ -127,11 +127,36 @@ class Policy(BaseModel):
         """
         from icloudpd_web.runner.config_builder import ALLOWED_ICLOUDPD_KEYS
 
+        # The fork's --ignore-index-state became upstream's --ignore-indexing-state (icloudpd 1.36)
+        if "ignore_index_state" in v and "ignore_indexing_state" not in v:
+            v = {**v, "ignore_indexing_state": v["ignore_index_state"]}
         cleaned = {k: val for k, val in v.items() if k in ALLOWED_ICLOUDPD_KEYS}
         album = cleaned.get("album")
         if isinstance(album, str) and album.strip().lower() in ("", "all photos"):
             cleaned.pop("album", None)
         return cleaned
+
+    @model_validator(mode="after")
+    def _ignore_indexing_state_vs_icloud_delete(self) -> Policy:
+        """icloudpd refuses --ignore-indexing-state with any iCloud deletion (exit code 2):
+        a listing that may be incomplete must never lead to deletions. Refuse it on save."""
+        if not self.icloudpd.get("ignore_indexing_state"):
+            return self
+        deleting = [
+            key
+            for key in ("auto_delete", "delete_after_download")
+            if self.icloudpd.get(key)
+        ]
+        if self.icloudpd.get("keep_icloud_recent_days") is not None:
+            deleting.append("keep_icloud_recent_days")
+        if deleting:
+            raise ValueError(
+                "ignore_indexing_state cannot be combined with "
+                + ", ".join(deleting)
+                + ": while iCloud is still indexing, the listing may be incomplete, and "
+                "icloudpd refuses to delete anything based on it."
+            )
+        return self
 
     @model_validator(mode="after")
     def _filters_vs_icloud_delete(self) -> Policy:

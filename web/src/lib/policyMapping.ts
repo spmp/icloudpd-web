@@ -102,7 +102,7 @@ export function defaultFormPolicy(): FormPolicy {
     force_size: false,
     align_raw: "original",
     keep_unicode_in_filenames: false,
-    ignore_index_state: false,
+    ignore_indexing_state: false,
     set_exif_datetime: false,
     live_photo_mov_filename_policy: "suffix",
     file_match_policy: "name-id7",

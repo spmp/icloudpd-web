@@ -137,3 +137,25 @@ def test_delete_after_download_ok_without_filters() -> None:
 def test_filters_ok_without_icloud_delete() -> None:
     p = Policy(**_valid_kwargs(filters={"file_suffixes": [".heic"]}))
     assert p.filters.file_suffixes == [".heic"]
+
+
+def test_legacy_ignore_index_state_becomes_ignore_indexing_state() -> None:
+    """Policies saved for the old fork option heal to upstream's --ignore-indexing-state."""
+    p = Policy(**_valid_kwargs(icloudpd={"ignore_index_state": True}))
+    assert p.icloudpd == {"ignore_indexing_state": True}
+
+    kept = Policy(**_valid_kwargs(icloudpd={"ignore_index_state": True, "ignore_indexing_state": False}))
+    assert kept.icloudpd == {"ignore_indexing_state": False}
+
+
+@pytest.mark.parametrize(
+    "deletion",
+    [{"auto_delete": True}, {"delete_after_download": True}, {"keep_icloud_recent_days": 3}],
+)
+def test_ignore_indexing_state_cannot_be_combined_with_icloud_deletion(deletion: dict) -> None:
+    """icloudpd refuses it (an incomplete listing must never lead to deletions); say so on save."""
+    with pytest.raises(ValueError, match="ignore_indexing_state"):
+        Policy(**_valid_kwargs(icloudpd={"ignore_indexing_state": True, **deletion}))
+    # either one alone is fine
+    Policy(**_valid_kwargs(icloudpd=deletion))
+    Policy(**_valid_kwargs(icloudpd={"ignore_indexing_state": True}))

@@ -8,7 +8,7 @@ ARG VERSION=2026.4.20.post1
 FROM python:3.13-slim AS icloudpd-builder
 
 ARG ICLOUDPD_REPO=https://github.com/spmp/icloud_photos_downloader.git
-ARG ICLOUDPD_BRANCH=feature/until-skip-created-before
+ARG ICLOUDPD_BRANCH=spmp/1.37.0
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git \

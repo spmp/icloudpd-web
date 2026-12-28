@@ -708,13 +708,13 @@ export function EditPolicyModal({
 
                 <FormControl>
                   <FieldWithInfo
-                    label="Ignore Index State"
-                    info="Proceed even when Apple reports that Photos indexing is not finished. Recent changes may not be included."
+                    label="Ignore Indexing State"
+                    info="Proceed even when Apple reports that Photos indexing is not finished. Recent changes may not be included. Cannot be combined with deleting from iCloud (auto-delete, delete after download, keep iCloud recent days)."
                   >
                     <Switch
-                      isChecked={formData.ignore_index_state}
+                      isChecked={formData.ignore_indexing_state}
                       onChange={(e) =>
-                        update("ignore_index_state", e.target.checked)
+                        update("ignore_indexing_state", e.target.checked)
                       }
                     />
                   </FieldWithInfo>
